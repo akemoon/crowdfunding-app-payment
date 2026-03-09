@@ -7,8 +7,9 @@ import (
 	"log"
 
 	"github.com/akemoon/crowdfunding-app-payment/api"
-	"github.com/akemoon/crowdfunding-app-payment/cluster/project/resty"
+	"github.com/akemoon/crowdfunding-app-payment/client/project/resty"
 	"github.com/akemoon/crowdfunding-app-payment/consumer/project"
+	paymentPublisher "github.com/akemoon/crowdfunding-app-payment/publisher/payment"
 	"github.com/akemoon/crowdfunding-app-payment/repo/payment/postgres"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
 	pgLib "github.com/akemoon/golib/postgres"
@@ -24,9 +25,10 @@ type AppConfig struct {
 
 	ProjectSvcURL string
 
-	KafkaBrokers   []string
-	ProjectTopic   string
-	ProjectGroupID string
+	KafkaBrokers      []string
+	ProjectTopic      string
+	ProjectGroupID    string
+	ContributionTopic string
 }
 
 type App struct {
@@ -37,6 +39,7 @@ type App struct {
 
 	paymentSvc      *payment.Service
 	projectConsumer *project.Consumer
+	publisher       *paymentPublisher.Publisher
 
 	server *api.Server
 
@@ -66,18 +69,28 @@ func (a *App) InitDB() error {
 	return nil
 }
 
-func (a *App) InitServices() {
+func (a *App) InitServices() error {
 	repo := postgres.NewPaymentRepo(a.pg)
 
 	client := resty.NewProjectClient(a.config.ProjectSvcURL)
 
-	a.paymentSvc = payment.NewService(repo, client)
+	var err error
+
+	// TODO: maybe move to DBs
+	a.publisher, err = paymentPublisher.New(a.config.KafkaBrokers, a.config.ContributionTopic)
+	if err != nil {
+		return fmt.Errorf("payment publisher: %w", err)
+	}
+
+	a.paymentSvc = payment.NewService(repo, client, a.publisher)
 	a.projectConsumer = project.New(
 		a.config.KafkaBrokers,
 		a.config.ProjectTopic,
 		a.config.ProjectGroupID,
 		a.paymentSvc,
 	)
+
+	return nil
 }
 
 func (a *App) InitServer() {
@@ -93,7 +106,10 @@ func (a *App) Init() error {
 		return fmt.Errorf("init db: %w", err)
 	}
 
-	a.InitServices()
+	err = a.InitServices()
+	if err != nil {
+		return fmt.Errorf("init services: %w", err)
+	}
 
 	a.InitServer()
 

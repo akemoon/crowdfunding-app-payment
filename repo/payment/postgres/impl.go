@@ -24,13 +24,15 @@ func NewPaymentRepo(db *sql.DB) *PaymentRepo {
 //go:embed sql/create_contribution.sql
 var createContribSQL string
 
-func (r *PaymentRepo) CreateContribution(ctx context.Context, userID uuid.UUID, req domain.ContributeReq) error {
-	_, err := r.db.ExecContext(ctx, createContribSQL, userID, req.ProjectID, req.Amount)
+func (r *PaymentRepo) CreateContribution(ctx context.Context, userID uuid.UUID, req domain.ContributeReq) (uuid.UUID, error) {
+	var id uuid.UUID
+
+	err := r.db.QueryRowContext(ctx, createContribSQL, userID, req.ProjectID, req.Amount).Scan(&id)
 	if err != nil {
-		return fmt.Errorf("%w: %s", domain.ErrInternal, err)
+		return uuid.UUID{}, fmt.Errorf("%w: %s", domain.ErrInternal, err)
 	}
 
-	return nil
+	return id, nil
 }
 
 //go:embed sql/mark_event.sql

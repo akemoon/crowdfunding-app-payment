@@ -16,9 +16,10 @@ const (
 
 	envProjectSvcURL = "PROJECT_SVC_URL"
 
-	envKafkaBrokers   = "KAFKA_BROKERS"
-	envProjectTopic   = "PROJECT_TOPIC"
-	envProjectGroupID = "PROJECT_GROUP_ID"
+	envKafkaBrokers      = "KAFKA_BROKERS"
+	envProjectTopic      = "PROJECT_TOPIC"
+	envProjectGroupID    = "PROJECT_GROUP_ID"
+	envContributionTopic = "CONTRIBUTION_TOPIC"
 )
 
 // @title Payment Service API
@@ -95,6 +96,11 @@ func loadConfigFromEnv() (AppConfig, error) {
 		return AppConfig{}, err
 	}
 
+	contributionTopic, err := getRequiredEnv(envContributionTopic)
+	if err != nil {
+		return AppConfig{}, err
+	}
+
 	return AppConfig{
 		PostgresURL:           postgresURL,
 		PostgresMigrationsDir: migrationsDir,
@@ -102,5 +108,6 @@ func loadConfigFromEnv() (AppConfig, error) {
 		KafkaBrokers:          parseBrokers(kafkaBrokers),
 		ProjectTopic:          projectTopic,
 		ProjectGroupID:        projectGroupID,
+		ContributionTopic:     contributionTopic,
 	}, nil
 }

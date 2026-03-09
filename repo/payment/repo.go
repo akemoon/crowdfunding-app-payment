@@ -8,7 +8,7 @@ import (
 )
 
 type Repo interface {
-	CreateContribution(ctx context.Context, userID uuid.UUID, req domain.ContributeReq) error
+	CreateContribution(ctx context.Context, userID uuid.UUID, req domain.ContributeReq) (uuid.UUID, error)
 	// PayoutWithEvent atomically marks the kafka event as processed and creates a payout.
 	// Returns ErrAlreadyProcessed if event_id was already handled.
 	PayoutWithEvent(ctx context.Context, eventID uuid.UUID, projectID uuid.UUID) error

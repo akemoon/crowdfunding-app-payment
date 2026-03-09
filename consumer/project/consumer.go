@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 
+	"github.com/akemoon/crowdfunding-app-payment/cluster/project"
 	"github.com/akemoon/crowdfunding-app-payment/domain"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
 	"github.com/segmentio/kafka-go"
@@ -52,13 +53,13 @@ func (c *Consumer) Close() error {
 }
 
 func (c *Consumer) handle(ctx context.Context, msg kafka.Message) error {
-	var event Event
+	var event project.Event
 	err := json.Unmarshal(msg.Value, &event)
 	if err != nil {
 		return fmt.Errorf("project consumer unmarshal: %w", err)
 	}
 
-	if event.Type != EventTypeFinished {
+	if event.Type != project.EventTypeFinished {
 		return nil
 	}
 

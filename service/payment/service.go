@@ -3,23 +3,29 @@ package payment
 import (
 	"context"
 	"fmt"
+	"log"
 	"time"
 
+	projectClient "github.com/akemoon/crowdfunding-app-payment/client/project"
 	"github.com/akemoon/crowdfunding-app-payment/cluster/project"
 	"github.com/akemoon/crowdfunding-app-payment/domain"
+	paymentPublisher "github.com/akemoon/crowdfunding-app-payment/publisher/payment"
+	"github.com/akemoon/crowdfunding-app-payment/publisher/payment/contribution"
 	"github.com/akemoon/crowdfunding-app-payment/repo/payment"
 	"github.com/google/uuid"
 )
 
 type Service struct {
 	paymentRepo   payment.Repo
-	projectClient project.Client
+	projectClient projectClient.Client
+	publisher     *paymentPublisher.Publisher
 }
 
-func NewService(r payment.Repo, c project.Client) *Service {
+func NewService(r payment.Repo, c projectClient.Client, p *paymentPublisher.Publisher) *Service {
 	return &Service{
 		paymentRepo:   r,
 		projectClient: c,
+		publisher:     p,
 	}
 }
 
@@ -45,7 +51,7 @@ func (s *Service) Contribute(ctx context.Context, userID uuid.UUID, req domain.C
 		return fmt.Errorf("validation: %w", err)
 	}
 
-	err = s.paymentRepo.CreateContribution(ctx, userID, req)
+	contributionID, err := s.paymentRepo.CreateContribution(ctx, userID, req)
 	if err != nil {
 		return fmt.Errorf("repo: %w", err)
 	}
@@ -53,7 +59,17 @@ func (s *Service) Contribute(ctx context.Context, userID uuid.UUID, req domain.C
 	// TODO: call payment provider, return payment URL for redirect
 	// signature should become (string, error), handler returns {"paymentUrl": "..."}
 
-	// TODO: publish contribution.created event -> notification service (email/push)
+	// At-most-once: event may not be delivered if publish fails.
+	event := contribution.Event{
+		EventID:   contributionID,
+		Type:      contribution.EventTypeCreated,
+		ProjectID: req.ProjectID,
+		Amount:    req.Amount,
+	}
+	err = s.publisher.PublishContribution(ctx, event)
+	if err != nil {
+		log.Printf("contribution publisher: %v", err)
+	}
 
 	return nil
 }
