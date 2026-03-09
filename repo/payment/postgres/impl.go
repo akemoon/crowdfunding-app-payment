@@ -1,0 +1,88 @@
+package postgres
+
+import (
+	"context"
+	"database/sql"
+	_ "embed"
+	"fmt"
+
+	"github.com/akemoon/crowdfunding-app-payment/domain"
+	"github.com/akemoon/crowdfunding-app-payment/repo/payment"
+	"github.com/google/uuid"
+)
+
+type PaymentRepo struct {
+	db *sql.DB
+}
+
+func NewPaymentRepo(db *sql.DB) *PaymentRepo {
+	return &PaymentRepo{
+		db: db,
+	}
+}
+
+//go:embed sql/create_contribution.sql
+var createContribSQL string
+
+func (r *PaymentRepo) CreateContribution(ctx context.Context, req domain.CreateContributionReq) error {
+	_, err := r.db.ExecContext(ctx, createContribSQL, req.UserID, req.ProjectID, req.Amount)
+	if err != nil {
+		return fmt.Errorf("%w: %s", domain.ErrInternal, err)
+	}
+
+	return nil
+}
+
+//go:embed sql/create_payout.sql
+var createPayoutSQL string
+
+func (r *PaymentRepo) CreatePayout(ctx context.Context, payout payment.PayoutDB) error {
+	// TODO: only one payout?
+
+	_, err := r.db.ExecContext(ctx, createPayoutSQL, payout)
+	if err != nil {
+		return fmt.Errorf("%w: %s", domain.ErrInternal, err)
+	}
+
+	return nil
+}
+
+//go:embed sql/get_project_stats.sql
+var getProjectStatsSQL string
+
+func (r *PaymentRepo) GetProjectStats(ctx context.Context, projectID uuid.UUID) (domain.ProjectStats, error) {
+	var stats domain.ProjectStats
+
+	err := r.db.QueryRowContext(
+		ctx, getProjectStatsSQL, projectID,
+	).Scan(
+		&stats.CurrentAmount,
+		&stats.ContributionsNum,
+		&stats.ContributersNum,
+	)
+	if err != nil {
+		return domain.ProjectStats{}, fmt.Errorf("%w: %v", domain.ErrInternal, err)
+	}
+
+	return stats, nil
+}
+
+//go:embed sql/get_user_stats.sql
+var getUserStatsSQL string
+
+func (r *PaymentRepo) GetUserStats(ctx context.Context, userID uuid.UUID) (domain.UserStats, error) {
+	var stats domain.UserStats
+
+	err := r.db.QueryRowContext(
+		ctx, getUserStatsSQL, userID,
+	).Scan(
+		&stats.TotalContributedAmount,
+		&stats.ContributionsNum,
+		&stats.ContributedProjectsNum,
+	)
+	if err != nil {
+		return domain.UserStats{}, fmt.Errorf("%w: %v", domain.ErrInternal, err)
+	}
+
+	return stats, nil
+}

@@ -1,0 +1,138 @@
+definitions:
+  domain.CreateContributionReq:
+    properties:
+      amount:
+        type: integer
+      projectID:
+        type: string
+      userID:
+        type: string
+    type: object
+  domain.ProjectStats:
+    properties:
+      contributersNum:
+        type: integer
+      contributionsNum:
+        type: integer
+      currentAmount:
+        type: integer
+    type: object
+  domain.UserStats:
+    properties:
+      contributedProjectsNum:
+        type: integer
+      contributionsNum:
+        type: integer
+      totalContributedAmount:
+        type: integer
+    type: object
+  handler.ErrResp:
+    properties:
+      details:
+        type: string
+      error:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Payment Service API for a Crowdfunding App.
+  title: Payment Service API
+  version: "1.0"
+paths:
+  /contribute:
+    post:
+      consumes:
+      - application/json
+      description: Creates a contribution from a user to a project.
+      parameters:
+      - description: Contribution payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/domain.CreateContributionReq'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+        "400":
+          description: Invalid request or business validation error
+          schema:
+            $ref: '#/definitions/handler.ErrResp'
+        "405":
+          description: method not allowed
+          schema:
+            type: string
+        "500":
+          description: Internal error
+          schema:
+            $ref: '#/definitions/handler.ErrResp'
+      summary: Create contribution
+      tags:
+      - payment
+  /stats/project/{id}:
+    get:
+      description: Returns aggregated contribution stats for a project.
+      parameters:
+      - description: Project ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.ProjectStats'
+        "400":
+          description: invalid project id
+          schema:
+            type: string
+        "405":
+          description: method not allowed
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      summary: Get project stats
+      tags:
+      - payment
+  /stats/user/{id}:
+    get:
+      description: Returns aggregated contribution stats for user from X-User-ID header.
+      parameters:
+      - description: User ID (UUID)
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.UserStats'
+        "401":
+          description: unauthorized
+          schema:
+            type: string
+        "405":
+          description: method not allowed
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      summary: Get user stats
+      tags:
+      - payment
+swagger: "2.0"
