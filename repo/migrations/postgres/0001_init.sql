@@ -19,7 +19,16 @@ create table if not exists payouts
     created_at timestamptz default now()
 );
 
+-- tracks processed kafka events for consumer idempotency
+create table if not exists processed_events (
+    event_id   uuid        not null,
+    created_at timestamptz not null default now(),
+
+    constraint processed_events_pk primary key (event_id)
+);
+
 -- +goose Down
 
+drop table if exists processed_events;
 drop table if exists payouts;
 drop table if exists contributions;

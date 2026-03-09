@@ -15,6 +15,10 @@ const (
 	envPostgresMigrationsDir = "POSTGRES_MIGRATIONS_DIR"
 
 	envProjectSvcURL = "PROJECT_SVC_URL"
+
+	envKafkaBrokers   = "KAFKA_BROKERS"
+	envProjectTopic   = "PROJECT_TOPIC"
+	envProjectGroupID = "PROJECT_GROUP_ID"
 )
 
 // @title Payment Service API
@@ -49,6 +53,17 @@ func getRequiredEnv(key string) (string, error) {
 	return val, nil
 }
 
+func parseBrokers(val string) []string {
+	parts := strings.Split(val, ",")
+	brokers := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if b := strings.TrimSpace(p); b != "" {
+			brokers = append(brokers, b)
+		}
+	}
+	return brokers
+}
+
 func loadConfigFromEnv() (AppConfig, error) {
 	postgresURL, err := getRequiredEnv(envPostgresURL)
 	if err != nil {
@@ -65,9 +80,27 @@ func loadConfigFromEnv() (AppConfig, error) {
 		return AppConfig{}, err
 	}
 
+	kafkaBrokers, err := getRequiredEnv(envKafkaBrokers)
+	if err != nil {
+		return AppConfig{}, err
+	}
+
+	projectTopic, err := getRequiredEnv(envProjectTopic)
+	if err != nil {
+		return AppConfig{}, err
+	}
+
+	projectGroupID, err := getRequiredEnv(envProjectGroupID)
+	if err != nil {
+		return AppConfig{}, err
+	}
+
 	return AppConfig{
 		PostgresURL:           postgresURL,
 		PostgresMigrationsDir: migrationsDir,
 		ProjectSvcURL:         projectSvcURL,
+		KafkaBrokers:          parseBrokers(kafkaBrokers),
+		ProjectTopic:          projectTopic,
+		ProjectGroupID:        projectGroupID,
 	}, nil
 }

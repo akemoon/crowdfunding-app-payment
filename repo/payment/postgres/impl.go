@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/akemoon/crowdfunding-app-payment/domain"
-	"github.com/akemoon/crowdfunding-app-payment/repo/payment"
+	"github.com/akemoon/crowdfunding-app-payment/golib/pglib"
 	"github.com/google/uuid"
 )
 
@@ -33,18 +33,34 @@ func (r *PaymentRepo) CreateContribution(ctx context.Context, req domain.CreateC
 	return nil
 }
 
+//go:embed sql/mark_event.sql
+var markEventSQL string
+
 //go:embed sql/create_payout.sql
 var createPayoutSQL string
 
-func (r *PaymentRepo) CreatePayout(ctx context.Context, payout payment.PayoutDB) error {
-	// TODO: only one payout?
+var markEventConstraints = map[string]error{
+	"processed_events_pk": domain.ErrEventProcessed,
+}
 
-	_, err := r.db.ExecContext(ctx, createPayoutSQL, payout)
+func (r *PaymentRepo) PayoutWithEvent(ctx context.Context, eventID uuid.UUID, projectID uuid.UUID) error {
+	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("%w: %s", domain.ErrInternal, err)
+		return err
+	}
+	defer tx.Rollback()
+
+	_, err = tx.ExecContext(ctx, markEventSQL, eventID)
+	if err != nil {
+		return pglib.MapConstraintErr(err, markEventConstraints, err)
 	}
 
-	return nil
+	_, err = tx.ExecContext(ctx, createPayoutSQL, projectID)
+	if err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
 //go:embed sql/get_project_stats.sql

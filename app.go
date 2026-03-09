@@ -8,6 +8,7 @@ import (
 
 	"github.com/akemoon/crowdfunding-app-payment/api"
 	"github.com/akemoon/crowdfunding-app-payment/cluster/project/resty"
+	"github.com/akemoon/crowdfunding-app-payment/consumer/project"
 	"github.com/akemoon/crowdfunding-app-payment/repo/payment/postgres"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
 	pgLib "github.com/akemoon/golib/postgres"
@@ -22,6 +23,10 @@ type AppConfig struct {
 	PostgresMigrationsDir string
 
 	ProjectSvcURL string
+
+	KafkaBrokers   []string
+	ProjectTopic   string
+	ProjectGroupID string
 }
 
 type App struct {
@@ -30,7 +35,8 @@ type App struct {
 
 	pg *sql.DB
 
-	paymentSvc *payment.Service
+	paymentSvc      *payment.Service
+	projectConsumer *project.Consumer
 
 	server *api.Server
 
@@ -66,6 +72,12 @@ func (a *App) InitServices() {
 	client := resty.NewProjectClient(a.config.ProjectSvcURL)
 
 	a.paymentSvc = payment.NewService(repo, client)
+	a.projectConsumer = project.New(
+		a.config.KafkaBrokers,
+		a.config.ProjectTopic,
+		a.config.ProjectGroupID,
+		a.paymentSvc,
+	)
 }
 
 func (a *App) InitServer() {
@@ -89,6 +101,14 @@ func (a *App) Init() error {
 }
 
 func (a *App) Run() error {
+	log.Printf("start project consumer")
+	go func() {
+		err := a.projectConsumer.Run(a.ctx)
+		if err != nil {
+			log.Printf("project consumer: %v", err)
+		}
+	}()
+
 	log.Printf("http server listening on %s", defaultHTTPAddr)
 
 	err := a.server.ListenAndServe(defaultHTTPAddr)
