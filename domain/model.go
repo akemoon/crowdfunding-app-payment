@@ -10,8 +10,7 @@ const ContributionMinAmount int64 = 1
 
 var ErrInvalidContributionAmount = fmt.Errorf("amount must be greater than %d", ContributionMinAmount)
 
-type CreateContributionReq struct {
-	UserID    uuid.UUID `json:"userID"`
+type ContributeReq struct {
 	ProjectID uuid.UUID `json:"projectID"`
 	Amount    int64     `json:"amount"`
 }

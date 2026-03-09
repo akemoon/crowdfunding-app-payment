@@ -24,8 +24,8 @@ func NewPaymentRepo(db *sql.DB) *PaymentRepo {
 //go:embed sql/create_contribution.sql
 var createContribSQL string
 
-func (r *PaymentRepo) CreateContribution(ctx context.Context, req domain.CreateContributionReq) error {
-	_, err := r.db.ExecContext(ctx, createContribSQL, req.UserID, req.ProjectID, req.Amount)
+func (r *PaymentRepo) CreateContribution(ctx context.Context, userID uuid.UUID, req domain.ContributeReq) error {
+	_, err := r.db.ExecContext(ctx, createContribSQL, userID, req.ProjectID, req.Amount)
 	if err != nil {
 		return fmt.Errorf("%w: %s", domain.ErrInternal, err)
 	}

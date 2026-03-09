@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/akemoon/crowdfunding-app-payment/domain"
+	"github.com/akemoon/crowdfunding-app-payment/golib/httplib"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
 	"github.com/google/uuid"
 )
@@ -15,33 +16,36 @@ import (
 // @Tags payment
 // @Accept json
 // @Produce json
-// @Param payload body domain.CreateContributionReq true "Contribution payload"
+// @Param X-User-ID header string true "User ID (UUID)"
+// @Param payload body domain.ContributeReq true "Contribution payload"
 // @Success 204 {string} string "No Content"
-// @Failure 400 {object} ErrResp "Invalid request or business validation error"
-// @Failure 405 {string} string "method not allowed"
-// @Failure 500 {object} ErrResp "Internal error"
+// @Failure 400 {object} httplib.ErrResp "Bad Request"
+// @Failure 401 {string} string "Unauthorized"
+// @Failure 404 {object} httplib.ErrResp "Not Found"
+// @Failure 405 {string} string "Method Not Allowed"
+// @Failure 500 {object} httplib.ErrResp "Internal Server Error"
 // @Router /contribute [post]
 func Contribute(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		userID, err := httplib.ParseUUIDHeader(r, "X-User-ID")
+		if err != nil {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 
-		var req domain.CreateContributionReq
+		var req domain.ContributeReq
 
-		err := json.NewDecoder(r.Body).Decode(&req)
+		err = json.NewDecoder(r.Body).Decode(&req)
 		if err != nil {
 			http.Error(w, "invalid request body", http.StatusBadRequest)
 			return
 		}
 
-		err = svc.Contribute(r.Context(), req)
+		err = svc.Contribute(r.Context(), userID, req)
 		if err != nil {
-			log.Printf("service: %s", err)
-
-			status, resp := mapContributeErrToHTTP(err)
-			writeJSON(w, status, resp)
+			log.Printf("service: %v", err)
+			status, resp := httplib.MapErrToHTTP(err, CreateContributionMapRules)
+			httplib.WriteJSON(w, status, resp)
 			return
 		}
 
@@ -49,15 +53,16 @@ func Contribute(svc *payment.Service) http.HandlerFunc {
 	}
 }
 
+// TODO: refactor
 // @Summary Get project stats
 // @Description Returns aggregated contribution stats for a project.
 // @Tags payment
 // @Produce json
 // @Param id path string true "Project ID (UUID)"
 // @Success 200 {object} domain.ProjectStats
-// @Failure 400 {string} string "invalid project id"
-// @Failure 405 {string} string "method not allowed"
-// @Failure 500 {string} string "internal error"
+// @Failure 400 {string} string "Bad Request"
+// @Failure 405 {string} string "Method Not Allowed"
+// @Failure 500 {string} string "Internal Server Error"
 // @Router /stats/project/{id} [get]
 func GetProjectStats(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -66,10 +71,7 @@ func GetProjectStats(svc *payment.Service) http.HandlerFunc {
 			return
 		}
 
-		projectIDStr := r.PathValue("id")
-
-		// TODO: check empty string
-		projectID, err := uuid.Parse(projectIDStr)
+		projectID, err := uuid.Parse(r.PathValue("id"))
 		if err != nil {
 			http.Error(w, "invalid project id", http.StatusBadRequest)
 			return
@@ -77,25 +79,25 @@ func GetProjectStats(svc *payment.Service) http.HandlerFunc {
 
 		stats, err := svc.GetProjectStats(r.Context(), projectID)
 		if err != nil {
-			log.Printf("service: %s", err)
-
+			log.Printf("GetProjectStats: %v", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 
-		writeJSON(w, http.StatusOK, stats)
+		httplib.WriteJSON(w, http.StatusOK, stats)
 	}
 }
 
+// TODO: refactor
 // @Summary Get user stats
 // @Description Returns aggregated contribution stats for user from X-User-ID header.
 // @Tags payment
 // @Produce json
 // @Param X-User-ID header string true "User ID (UUID)"
 // @Success 200 {object} domain.UserStats
-// @Failure 401 {string} string "unauthorized"
-// @Failure 405 {string} string "method not allowed"
-// @Failure 500 {string} string "internal error"
+// @Failure 401 {string} string "Unauthorized"
+// @Failure 405 {string} string "Method Not Allowed"
+// @Failure 500 {string} string "Internal Server Error"
 // @Router /stats/user/{id} [get]
 func GetUserStats(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -104,13 +106,7 @@ func GetUserStats(svc *payment.Service) http.HandlerFunc {
 			return
 		}
 
-		userIDStr := r.Header.Get("X-User-ID")
-		if userIDStr == "" {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-
-		userID, err := uuid.Parse(userIDStr)
+		userID, err := httplib.ParseUUIDHeader(r, "X-User-ID")
 		if err != nil {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
@@ -118,17 +114,11 @@ func GetUserStats(svc *payment.Service) http.HandlerFunc {
 
 		stats, err := svc.GetUserStats(r.Context(), userID)
 		if err != nil {
-			log.Printf("service: %s", err)
-
+			log.Printf("GetUserStats: %v", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
 		}
 
-		writeJSON(w, http.StatusOK, stats)
+		httplib.WriteJSON(w, http.StatusOK, stats)
 	}
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
 }

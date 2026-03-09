@@ -30,12 +30,19 @@ const docTemplate = `{
                 "summary": "Create contribution",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "User ID (UUID)",
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
                         "description": "Contribution payload",
                         "name": "payload",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/domain.CreateContributionReq"
+                            "$ref": "#/definitions/domain.ContributeReq"
                         }
                     }
                 ],
@@ -47,21 +54,33 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Invalid request or business validation error",
+                        "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrResp"
+                            "$ref": "#/definitions/httplib.ErrResp"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httplib.ErrResp"
                         }
                     },
                     "405": {
-                        "description": "method not allowed",
+                        "description": "Method Not Allowed",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "500": {
-                        "description": "Internal error",
+                        "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrResp"
+                            "$ref": "#/definitions/httplib.ErrResp"
                         }
                     }
                 }
@@ -94,19 +113,19 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "invalid project id",
+                        "description": "Bad Request",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "405": {
-                        "description": "method not allowed",
+                        "description": "Method Not Allowed",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "500": {
-                        "description": "internal error",
+                        "description": "Internal Server Error",
                         "schema": {
                             "type": "string"
                         }
@@ -141,19 +160,19 @@ const docTemplate = `{
                         }
                     },
                     "401": {
-                        "description": "unauthorized",
+                        "description": "Unauthorized",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "405": {
-                        "description": "method not allowed",
+                        "description": "Method Not Allowed",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "500": {
-                        "description": "internal error",
+                        "description": "Internal Server Error",
                         "schema": {
                             "type": "string"
                         }
@@ -163,16 +182,13 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "domain.CreateContributionReq": {
+        "domain.ContributeReq": {
             "type": "object",
             "properties": {
                 "amount": {
                     "type": "integer"
                 },
                 "projectID": {
-                    "type": "string"
-                },
-                "userID": {
                     "type": "string"
                 }
             }
@@ -205,13 +221,19 @@ const docTemplate = `{
                 }
             }
         },
-        "handler.ErrResp": {
+        "httplib.ErrResp": {
             "type": "object",
             "properties": {
-                "details": {
+                "code": {
                     "type": "string"
                 },
-                "error": {
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "message": {
                     "type": "string"
                 }
             }

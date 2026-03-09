@@ -28,10 +28,14 @@ func (c *ProjectClient) GetProjectByID(ctx context.Context, id uuid.UUID) (proje
 		SetContext(ctx).
 		SetPathParam("id", id.String()).
 		SetResult(&p).
-		Get("/project/{id}")
+		Get("/projects/{id}")
 
 	if err != nil {
-		return project.Project{}, fmt.Errorf("%w: %s", domain.ErrInternal, err)
+		return project.Project{}, fmt.Errorf("get project by id: %v", err)
+	}
+
+	if resp.StatusCode() == http.StatusNotFound {
+		return project.Project{}, domain.ErrProjectNotFound
 	}
 
 	if resp.StatusCode() != http.StatusOK {

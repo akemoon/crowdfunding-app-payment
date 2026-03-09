@@ -1,11 +1,9 @@
 definitions:
-  domain.CreateContributionReq:
+  domain.ContributeReq:
     properties:
       amount:
         type: integer
       projectID:
-        type: string
-      userID:
         type: string
     type: object
   domain.ProjectStats:
@@ -26,11 +24,15 @@ definitions:
       totalContributedAmount:
         type: integer
     type: object
-  handler.ErrResp:
+  httplib.ErrResp:
     properties:
-      details:
+      code:
         type: string
-      error:
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+      message:
         type: string
     type: object
 info:
@@ -45,12 +47,17 @@ paths:
       - application/json
       description: Creates a contribution from a user to a project.
       parameters:
+      - description: User ID (UUID)
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
       - description: Contribution payload
         in: body
         name: payload
         required: true
         schema:
-          $ref: '#/definitions/domain.CreateContributionReq'
+          $ref: '#/definitions/domain.ContributeReq'
       produces:
       - application/json
       responses:
@@ -59,17 +66,25 @@ paths:
           schema:
             type: string
         "400":
-          description: Invalid request or business validation error
+          description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrResp'
+            $ref: '#/definitions/httplib.ErrResp'
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httplib.ErrResp'
         "405":
-          description: method not allowed
+          description: Method Not Allowed
           schema:
             type: string
         "500":
-          description: Internal error
+          description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrResp'
+            $ref: '#/definitions/httplib.ErrResp'
       summary: Create contribution
       tags:
       - payment
@@ -90,15 +105,15 @@ paths:
           schema:
             $ref: '#/definitions/domain.ProjectStats'
         "400":
-          description: invalid project id
+          description: Bad Request
           schema:
             type: string
         "405":
-          description: method not allowed
+          description: Method Not Allowed
           schema:
             type: string
         "500":
-          description: internal error
+          description: Internal Server Error
           schema:
             type: string
       summary: Get project stats
@@ -121,15 +136,15 @@ paths:
           schema:
             $ref: '#/definitions/domain.UserStats'
         "401":
-          description: unauthorized
+          description: Unauthorized
           schema:
             type: string
         "405":
-          description: method not allowed
+          description: Method Not Allowed
           schema:
             type: string
         "500":
-          description: internal error
+          description: Internal Server Error
           schema:
             type: string
       summary: Get user stats
