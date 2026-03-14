@@ -96,7 +96,6 @@ func (a *App) InitServices() error {
 func (a *App) InitServer() {
 	a.server = api.NewServer()
 	a.server.AddPaymentHandlers(a.paymentSvc)
-	a.server.AddSwaggerUI()
 	a.server.AddMetrics()
 }
 

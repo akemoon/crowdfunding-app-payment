@@ -8,7 +8,6 @@ import (
 	"github.com/akemoon/golib/myhttp"
 	"github.com/akemoon/golib/myhttp/middleware"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	httpSwagger "github.com/swaggo/http-swagger"
 )
 
 type Server struct {
@@ -31,12 +30,6 @@ func (s *Server) AddPaymentHandlers(svc *payment.Service) {
 
 func (s *Server) AddMetrics() {
 	s.r.Handle("/metrics", promhttp.Handler())
-}
-
-func (s *Server) AddSwaggerUI() {
-	s.r.Handle("/swagger/", httpSwagger.Handler(
-		httpSwagger.URL("/swagger/doc.json"),
-	))
 }
 
 func (s *Server) ListenAndServe(addr string) error {

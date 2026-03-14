@@ -6,8 +6,6 @@ import (
 	"log"
 	"os"
 	"strings"
-
-	_ "github.com/akemoon/crowdfunding-app-payment/docs"
 )
 
 const (

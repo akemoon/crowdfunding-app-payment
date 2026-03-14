@@ -74,10 +74,12 @@ func (s *Service) Contribute(ctx context.Context, userID uuid.UUID, req domain.C
 	return nil
 }
 
-func (s *Service) Payout(ctx context.Context, eventID uuid.UUID, projectID uuid.UUID) error {
-	// TODO: payment provider integration
+func (s *Service) Payout(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) error {
+	// NOTE: payment provider integration
 
-	err := s.paymentRepo.PayoutWithEvent(ctx, eventID, projectID)
+	// TODO: move maybe to another case: InitPayout
+	// create payout note and publish eventt to notification service
+	err := s.paymentRepo.CreatePayout(ctx, projectID, userID)
 	if err != nil {
 		return fmt.Errorf("repo: %w", err)
 	}

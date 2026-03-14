@@ -35,34 +35,20 @@ func (r *PaymentRepo) CreateContribution(ctx context.Context, userID uuid.UUID, 
 	return id, nil
 }
 
-//go:embed sql/mark_event.sql
-var markEventSQL string
-
 //go:embed sql/create_payout.sql
 var createPayoutSQL string
 
-var markEventConstraints = map[string]error{
-	"processed_events_pk": domain.ErrEventProcessed,
+var createPayoutConstraints = map[string]error{
+	"payouts_pk": domain.ErrEventProcessed,
 }
 
-func (r *PaymentRepo) PayoutWithEvent(ctx context.Context, eventID uuid.UUID, projectID uuid.UUID) error {
-	tx, err := r.db.BeginTx(ctx, nil)
+func (r *PaymentRepo) CreatePayout(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, createPayoutSQL, projectID, userID)
 	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	_, err = tx.ExecContext(ctx, markEventSQL, eventID)
-	if err != nil {
-		return pglib.MapConstraintErr(err, markEventConstraints, err)
+		return pglib.MapConstraintErr(err, createPayoutConstraints, err)
 	}
 
-	_, err = tx.ExecContext(ctx, createPayoutSQL, projectID)
-	if err != nil {
-		return err
-	}
-
-	return tx.Commit()
+	return nil
 }
 
 //go:embed sql/get_project_stats.sql

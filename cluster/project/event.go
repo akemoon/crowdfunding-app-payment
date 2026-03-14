@@ -1,7 +1,5 @@
 package project
 
-import "github.com/google/uuid"
-
 type EventType int
 
 const (
@@ -10,7 +8,6 @@ const (
 )
 
 type Event struct {
-	EventID uuid.UUID `json:"eventID"`
 	Type    EventType `json:"type"`
 	Project Project   `json:"project"`
 }
