@@ -16,6 +16,10 @@ create table if not exists payouts
 (
     id         uuid primary key default uuidv7(),
     project_id uuid not null,
+    -- user_id is denormalized from the project service so that payouts can be filtered
+    -- by owner without a cross-service call on every request. The value is taken from
+    -- the project.finished Kafka event (event.Project.UserID) at payout creation time.
+    user_id    uuid not null,
     created_at timestamptz default now()
 );
 

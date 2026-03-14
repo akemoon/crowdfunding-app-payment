@@ -24,7 +24,7 @@ func NewServer() *Server {
 }
 
 func (s *Server) AddPaymentHandlers(svc *payment.Service) {
-	s.r.HandleFunc("POST /contribute", handler.Contribute(svc))
+	s.r.HandleFunc("POST /payment/contribute", handler.Contribute(svc))
 	s.r.HandleFunc("GET /stats/project/{id}", handler.GetProjectStats(svc))
 	s.r.HandleFunc("GET /stats/user/{id}", handler.GetUserStats(svc))
 }

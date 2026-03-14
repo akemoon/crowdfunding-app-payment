@@ -63,6 +63,13 @@ func (c *Consumer) handle(ctx context.Context, msg kafka.Message) error {
 		return nil
 	}
 
+	// TODO: when a real payment provider is integrated, do not auto-initiate the payout here.
+	// Instead, create the payout with status=pending and publish a payout.created event so
+	// the notification service can alert the project owner. The owner should then confirm
+	// their payment details and trigger the actual payout via POST /payouts/{id}/approve
+	// (synchronous request). This protects against the case where the owner's account was
+	// compromised or changed between project completion and payout — they get a window to
+	// update their details before money is transferred.
 	err = c.svc.Payout(ctx, event.EventID, event.Project.ID)
 	if errors.Is(err, domain.ErrEventProcessed) {
 		return nil

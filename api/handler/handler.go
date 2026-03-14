@@ -24,7 +24,7 @@ import (
 // @Failure 404 {object} httplib.ErrResp "Not Found"
 // @Failure 405 {string} string "Method Not Allowed"
 // @Failure 500 {object} httplib.ErrResp "Internal Server Error"
-// @Router /contribute [post]
+// @Router /payment/contribute [post]
 func Contribute(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID, err := httplib.ParseUUIDHeader(r, "X-User-ID")
@@ -53,7 +53,18 @@ func Contribute(svc *payment.Service) http.HandlerFunc {
 	}
 }
 
+// TODO: implement GET /contributions/export — export user contributions as CSV.
+// Use encoding/csv from stdlib (no extra dependencies). The endpoint should
+// require X-User-ID header and return Content-Disposition: attachment; filename="contributions.csv".
+
+// TODO: implement GET /stats/project/{id}/timeline — time-series contribution stats for
+// building donation charts. Should accept query params: from, to (RFC3339), interval (day|week|month).
+// SQL: SELECT date_trunc($interval, created_at) as period, SUM(amount), COUNT(*) FROM contributions
+// WHERE project_id = $1 AND created_at BETWEEN $2 AND $3 GROUP BY period ORDER BY period.
+
 // TODO: refactor
+// TODO: restrict access to project owner only — verify that X-User-ID matches the project's
+// userID by calling the project service. Currently the endpoint is public.
 // @Summary Get project stats
 // @Description Returns aggregated contribution stats for a project.
 // @Tags payment
