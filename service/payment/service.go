@@ -87,8 +87,15 @@ func (s *Service) Payout(ctx context.Context, projectID uuid.UUID, userID uuid.U
 	return nil
 }
 
-func (s *Service) GetProjectStats(ctx context.Context, projectID uuid.UUID) (domain.ProjectStats, error) {
-	// TODO: maybe check that request from author?
+func (s *Service) GetProjectStats(ctx context.Context, userID uuid.UUID, projectID uuid.UUID) (domain.ProjectStats, error) {
+	p, err := s.projectClient.GetProjectByID(ctx, projectID)
+	if err != nil {
+		return domain.ProjectStats{}, fmt.Errorf("project client: %w", err)
+	}
+
+	if p.UserID != userID {
+		return domain.ProjectStats{}, domain.ErrNotProjectOwner
+	}
 
 	stats, err := s.paymentRepo.GetProjectStats(ctx, projectID)
 	if err != nil {

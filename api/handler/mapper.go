@@ -7,6 +7,21 @@ import (
 	"github.com/akemoon/crowdfunding-app-payment/golib/httplib"
 )
 
+var GetProjectStatsMapRules = []httplib.ErrMapRule{
+	{
+		Err:     domain.ErrNotProjectOwner,
+		Status:  http.StatusForbidden,
+		Code:    "not_project_owner",
+		Message: domain.ErrNotProjectOwner.Error(),
+	},
+	{
+		Err:     domain.ErrProjectNotFound,
+		Status:  http.StatusNotFound,
+		Code:    "project_not_found",
+		Message: domain.ErrProjectNotFound.Error(),
+	},
+}
+
 var CreateContributionMapRules = []httplib.ErrMapRule{
 	{
 		Err:     domain.ErrProjectNotFound,

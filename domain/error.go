@@ -7,4 +7,6 @@ var (
 	ErrProjectNotFound  = fmt.Errorf("project not found")
 	ErrInternal         = fmt.Errorf("internal error")
 	ErrEventProcessed   = fmt.Errorf("event already processed")
+
+	ErrNotProjectOwner = fmt.Errorf("you are not the project owner")
 )

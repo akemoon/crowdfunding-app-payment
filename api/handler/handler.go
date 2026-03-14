@@ -11,9 +11,11 @@ import (
 	"github.com/google/uuid"
 )
 
+const userIDHeader = "X-User-ID"
+
 func Contribute(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID, err := httplib.ParseUUIDHeader(r, "X-User-ID")
+		userID, err := httplib.ParseUUIDHeader(r, userIDHeader)
 		if err != nil {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
@@ -49,11 +51,11 @@ func Contribute(svc *payment.Service) http.HandlerFunc {
 // SQL: SELECT date_trunc($interval, created_at) as period, SUM(amount), COUNT(*) FROM contributions
 // WHERE project_id = $1 AND created_at BETWEEN $2 AND $3 GROUP BY period ORDER BY period.
 
-// TODO: restrict access to project owner only — verify that X-User-ID matches the project's
 func GetProjectStats(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		userID, err := httplib.ParseUUIDHeader(r, userIDHeader)
+		if err != nil {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 
@@ -63,10 +65,11 @@ func GetProjectStats(svc *payment.Service) http.HandlerFunc {
 			return
 		}
 
-		stats, err := svc.GetProjectStats(r.Context(), projectID)
+		stats, err := svc.GetProjectStats(r.Context(), userID, projectID)
 		if err != nil {
 			log.Printf("GetProjectStats: %v", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			status, resp := httplib.MapErrToHTTP(err, GetProjectStatsMapRules)
+			httplib.WriteJSON(w, status, resp)
 			return
 		}
 
@@ -81,7 +84,7 @@ func GetUserStats(svc *payment.Service) http.HandlerFunc {
 			return
 		}
 
-		userID, err := httplib.ParseUUIDHeader(r, "X-User-ID")
+		userID, err := httplib.ParseUUIDHeader(r, userIDHeader)
 		if err != nil {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
