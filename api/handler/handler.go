@@ -41,6 +41,32 @@ func Contribute(svc *payment.Service) http.HandlerFunc {
 	}
 }
 
+func GetPayout(svc *payment.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		userID, err := httplib.ParseUUIDHeader(r, userIDHeader)
+		if err != nil {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+
+		projectID, err := uuid.Parse(r.PathValue("projectID"))
+		if err != nil {
+			http.Error(w, "invalid project id", http.StatusBadRequest)
+			return
+		}
+
+		payout, err := svc.GetPayout(r.Context(), userID, projectID)
+		if err != nil {
+			log.Printf("GetPayout: %v", err)
+			status, resp := httplib.MapErrToHTTP(err, GetPayoutMapRules)
+			httplib.WriteJSON(w, status, resp)
+			return
+		}
+
+		httplib.WriteJSON(w, http.StatusOK, payout)
+	}
+}
+
 // TODO: implement GET /contributions/export?projectID={id} — export project contributions as CSV
 // for the project author. Requires X-User-ID header; verify ownership via project service before
 // returning data. Use encoding/csv from stdlib. Return Content-Disposition: attachment; filename="contributions.csv".

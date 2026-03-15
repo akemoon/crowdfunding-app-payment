@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -30,6 +31,11 @@ type UserStats struct {
 	TotalContributedAmount int64 `json:"totalContributedAmount"`
 	ContributionsNum       int   `json:"contributionsNum"`
 	ContributedProjectsNum int   `json:"contributedProjectsNum"`
+}
+
+type Payout struct {
+	ProjectID uuid.UUID `json:"projectID"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 func ValidateContribAmount(amount int64) error {

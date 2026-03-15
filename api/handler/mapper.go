@@ -22,6 +22,15 @@ var GetProjectStatsMapRules = []httplib.ErrMapRule{
 	},
 }
 
+var GetPayoutMapRules = []httplib.ErrMapRule{
+	{
+		Err:     domain.ErrPayoutNotFound,
+		Status:  http.StatusNotFound,
+		Code:    "payout_not_found",
+		Message: domain.ErrPayoutNotFound.Error(),
+	},
+}
+
 var CreateContributionMapRules = []httplib.ErrMapRule{
 	{
 		Err:     domain.ErrProjectNotFound,

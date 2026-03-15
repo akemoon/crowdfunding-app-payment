@@ -87,6 +87,15 @@ func (s *Service) Payout(ctx context.Context, projectID uuid.UUID, userID uuid.U
 	return nil
 }
 
+func (s *Service) GetPayout(ctx context.Context, userID uuid.UUID, projectID uuid.UUID) (domain.Payout, error) {
+	payout, err := s.paymentRepo.GetPayout(ctx, projectID, userID)
+	if err != nil {
+		return domain.Payout{}, fmt.Errorf("repo: %w", err)
+	}
+
+	return payout, nil
+}
+
 func (s *Service) GetProjectStats(ctx context.Context, userID uuid.UUID, projectID uuid.UUID) (domain.ProjectStats, error) {
 	p, err := s.projectClient.GetProjectByID(ctx, projectID)
 	if err != nil {

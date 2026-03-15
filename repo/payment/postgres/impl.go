@@ -51,6 +51,23 @@ func (r *PaymentRepo) CreatePayout(ctx context.Context, projectID uuid.UUID, use
 	return nil
 }
 
+//go:embed sql/get_payout.sql
+var getPayoutSQL string
+
+func (r *PaymentRepo) GetPayout(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) (domain.Payout, error) {
+	var p domain.Payout
+
+	err := r.db.QueryRowContext(ctx, getPayoutSQL, projectID, userID).Scan(&p.ProjectID, &p.CreatedAt)
+	if err == sql.ErrNoRows {
+		return domain.Payout{}, domain.ErrPayoutNotFound
+	}
+	if err != nil {
+		return domain.Payout{}, err
+	}
+
+	return p, nil
+}
+
 //go:embed sql/get_project_stats.sql
 var getProjectStatsSQL string
 

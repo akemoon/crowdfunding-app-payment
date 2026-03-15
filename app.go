@@ -9,10 +9,12 @@ import (
 	"github.com/akemoon/crowdfunding-app-payment/api"
 	"github.com/akemoon/crowdfunding-app-payment/client/project/resty"
 	"github.com/akemoon/crowdfunding-app-payment/consumer/project"
+	"github.com/akemoon/crowdfunding-app-payment/metrics"
 	paymentPublisher "github.com/akemoon/crowdfunding-app-payment/publisher/payment"
 	"github.com/akemoon/crowdfunding-app-payment/repo/payment/postgres"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
 	pgLib "github.com/akemoon/golib/postgres"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 const (
@@ -76,8 +78,10 @@ func (a *App) InitServices() error {
 
 	var err error
 
+	publisherMetrics := metrics.NewPublisherMetrics(prometheus.DefaultRegisterer)
+
 	// TODO: maybe move to DBs
-	a.publisher, err = paymentPublisher.New(a.config.KafkaBrokers, a.config.ContributionTopic)
+	a.publisher, err = paymentPublisher.New(a.config.KafkaBrokers, a.config.ContributionTopic, publisherMetrics)
 	if err != nil {
 		return fmt.Errorf("payment publisher: %w", err)
 	}

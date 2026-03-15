@@ -9,4 +9,6 @@ var (
 	ErrEventProcessed   = fmt.Errorf("event already processed")
 
 	ErrNotProjectOwner = fmt.Errorf("you are not the project owner")
+
+	ErrPayoutNotFound = fmt.Errorf("payout not found")
 )

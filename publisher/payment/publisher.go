@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/akemoon/crowdfunding-app-payment/metrics"
 	"github.com/akemoon/crowdfunding-app-payment/publisher/payment/contribution"
 	"github.com/segmentio/kafka-go"
 )
@@ -12,9 +13,10 @@ import (
 type Publisher struct {
 	writer            *kafka.Writer
 	contributionTopic string
+	metrics           *metrics.PublisherMetrics
 }
 
-func New(brokers []string, contributionTopic string) (*Publisher, error) {
+func New(brokers []string, contributionTopic string, m *metrics.PublisherMetrics) (*Publisher, error) {
 	if len(brokers) == 0 {
 		return nil, fmt.Errorf("empty kafka brokers")
 	}
@@ -31,6 +33,7 @@ func New(brokers []string, contributionTopic string) (*Publisher, error) {
 	return &Publisher{
 		writer:            writer,
 		contributionTopic: contributionTopic,
+		metrics:           m,
 	}, nil
 }
 
@@ -46,7 +49,13 @@ func (p *Publisher) PublishContribution(ctx context.Context, e contribution.Even
 		Value: payload,
 	}
 
-	return p.writer.WriteMessages(ctx, msg)
+	err = p.writer.WriteMessages(ctx, msg)
+	if err != nil {
+		p.metrics.PublishErrors.Inc()
+		return err
+	}
+
+	return nil
 }
 
 // TODO: func (p *Publisher) PublishPayout(ctx context.Context, e payout.Event) error
