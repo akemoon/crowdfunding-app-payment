@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/akemoon/crowdfunding-app-payment/domain"
-	"github.com/akemoon/crowdfunding-app-payment/golib/httplib"
+	"github.com/akemoon/golib/httplib"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
 	"github.com/google/uuid"
 )

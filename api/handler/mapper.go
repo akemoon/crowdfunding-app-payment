@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/akemoon/crowdfunding-app-payment/domain"
-	"github.com/akemoon/crowdfunding-app-payment/golib/httplib"
+	"github.com/akemoon/golib/httplib"
 )
 
 var GetProjectStatsMapRules = []httplib.ErrMapRule{

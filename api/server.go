@@ -5,18 +5,18 @@ import (
 
 	"github.com/akemoon/crowdfunding-app-payment/api/handler"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
-	"github.com/akemoon/golib/myhttp"
-	"github.com/akemoon/golib/myhttp/middleware"
+	"github.com/akemoon/golib/httplib"
+	"github.com/akemoon/golib/httplib/middleware"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 type Server struct {
-	r *myhttp.Router
+	r *httplib.Router
 }
 
 func NewServer() *Server {
 	return &Server{
-		r: myhttp.NewRouter().Use(
+		r: httplib.NewRouter().Use(
 			middleware.BaseMetrics(),
 		),
 	}

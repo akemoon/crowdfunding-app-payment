@@ -1,0 +1,194 @@
+@startuml class
+!theme plain
+skinparam linetype ortho
+skinparam roundcorner 10
+skinparam shadowing false
+skinparam class {
+  BackgroundColor white
+  BorderColor black
+  ArrowColor black
+}
+skinparam package {
+  BackgroundColor white
+  BorderColor black
+}
+
+package "main" {
+  class App {
+    pg
+    paymentSvc
+    projectConsumer
+    publisher
+    server
+    --
+    Init()
+    Run()
+  }
+}
+
+package "domain" {
+  class ContributeReq {
+    ProjectID
+    Amount
+  }
+
+  class Payout {
+    ProjectID
+    CreatedAt
+  }
+
+  class ProjectStats {
+    CurrentAmount
+    ContributionsNum
+    ContributersNum
+  }
+
+  class UserStats {
+    TotalContributedAmount
+    ContributionsNum
+    ContributedProjectsNum
+  }
+}
+
+package "service.payment" {
+  class Service {
+    paymentRepo
+    projectClient
+    publisher
+    --
+    Contribute()
+    Payout()
+    GetPayout()
+    GetProjectStats()
+    GetUserStats()
+  }
+}
+
+package "repo.payment" {
+  interface Repo {
+    CreateContribution()
+    CreatePayout()
+    GetPayout()
+    GetProjectStats()
+    GetUserStats()
+  }
+}
+
+package "repo.payment.postgres" {
+  class PaymentRepo {
+    db
+    --
+    CreateContribution()
+    CreatePayout()
+    GetPayout()
+    GetProjectStats()
+    GetUserStats()
+  }
+}
+
+package "publisher.payment" {
+  class Publisher {
+    writer
+    contributionTopic
+    metrics
+    --
+    PublishContribution()
+    Close()
+  }
+}
+
+package "publisher.payment.contribution" {
+  class "Event" as ContributionEvent {
+    EventID
+    Type
+    ProjectID
+    Amount
+  }
+}
+
+package "consumer.project" {
+  class Consumer {
+    reader
+    svc
+    --
+    Run()
+    Close()
+  }
+}
+
+package "cluster.project" {
+  class "Event" as ProjectEvent {
+    Type
+    Project
+  }
+
+  class Project {
+    ID
+    UserID
+    Category
+    Name
+    Description
+    Currency
+    GoalAmount
+    CurrentAmount
+    StartedAt
+    DurationDays
+    Status
+  }
+}
+
+package "client.project" {
+  interface Client {
+    GetProjectByID()
+  }
+}
+
+package "client.project.resty" {
+  class ProjectClient {
+    client
+    --
+    GetProjectByID()
+  }
+}
+
+package "metrics" {
+  class PublisherMetrics {
+    PublishErrors
+  }
+}
+
+package "api" {
+  class Server {
+    r
+    --
+    AddPaymentHandlers()
+    AddMetrics()
+    ListenAndServe()
+  }
+}
+
+' Relationships
+App *-- Service
+App *-- Consumer
+App *-- Publisher
+App *-- Server
+
+Service *-- Repo
+Service *-- Client
+Service *-- Publisher
+
+PaymentRepo ..|> Repo
+
+ProjectClient ..|> Client
+
+Publisher *-- PublisherMetrics
+Publisher ..> ContributionEvent
+
+Consumer ..> Service
+Consumer ..> ProjectEvent
+
+ProjectEvent *-- Project
+
+Server ..> Service
+
+@enduml

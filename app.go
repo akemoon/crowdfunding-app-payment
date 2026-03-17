@@ -13,7 +13,7 @@ import (
 	paymentPublisher "github.com/akemoon/crowdfunding-app-payment/publisher/payment"
 	"github.com/akemoon/crowdfunding-app-payment/repo/payment/postgres"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
-	pgLib "github.com/akemoon/golib/postgres"
+	pgLib "github.com/akemoon/golib/pglib"
 	"github.com/prometheus/client_golang/prometheus"
 )
 

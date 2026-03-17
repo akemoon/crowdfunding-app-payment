@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/akemoon/crowdfunding-app-payment/domain"
-	"github.com/akemoon/crowdfunding-app-payment/golib/pglib"
+	"github.com/akemoon/golib/pglib"
 	"github.com/google/uuid"
 )
 
