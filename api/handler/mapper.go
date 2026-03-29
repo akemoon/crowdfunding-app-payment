@@ -7,47 +7,20 @@ import (
 	"github.com/akemoon/golib/httplib"
 )
 
-var GetProjectStatsMapRules = []httplib.ErrMapRule{
-	{
-		Err:     domain.ErrNotProjectOwner,
-		Status:  http.StatusForbidden,
-		Code:    "not_project_owner",
-		Message: domain.ErrNotProjectOwner.Error(),
-	},
-	{
-		Err:     domain.ErrProjectNotFound,
-		Status:  http.StatusNotFound,
-		Code:    "project_not_found",
-		Message: domain.ErrProjectNotFound.Error(),
-	},
-}
-
-var GetPayoutMapRules = []httplib.ErrMapRule{
-	{
-		Err:     domain.ErrPayoutNotFound,
-		Status:  http.StatusNotFound,
-		Code:    "payout_not_found",
-		Message: domain.ErrPayoutNotFound.Error(),
-	},
-}
-
-var CreateContributionMapRules = []httplib.ErrMapRule{
-	{
-		Err:     domain.ErrProjectNotFound,
-		Status:  http.StatusNotFound,
-		Code:    "project_not_found",
-		Message: domain.ErrProjectNotFound.Error(),
-	},
-	{
-		Err:     domain.ErrProjectNotActive,
-		Status:  http.StatusBadRequest,
-		Code:    "project_not_active",
-		Message: domain.ErrProjectNotActive.Error(),
-	},
+var CreateContributionRules = []httplib.ErrMapRule{
 	{
 		Err:     domain.ErrInvalidContributionAmount,
 		Status:  http.StatusBadRequest,
-		Code:    "invalid_contribution_amount",
+		Code:    "invalid_amount",
 		Message: domain.ErrInvalidContributionAmount.Error(),
+	},
+}
+
+var GetContributionRules = []httplib.ErrMapRule{
+	{
+		Err:     domain.ErrContributionNotFound,
+		Status:  http.StatusNotFound,
+		Code:    "contribution_not_found",
+		Message: "contribution not found",
 	},
 }

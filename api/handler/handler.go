@@ -2,99 +2,115 @@ package handler
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 
 	"github.com/akemoon/crowdfunding-app-payment/domain"
-	"github.com/akemoon/golib/httplib"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
+	"github.com/akemoon/golib/httplib"
 	"github.com/google/uuid"
 )
 
-const userIDHeader = "X-User-ID"
-
+// Contribute godoc
+// @Summary      Create a contribution
+// @Tags         contributions
+// @Accept       json
+// @Produce      json
+// @Param        body body domain.ContributeReq true "Contribution request"
+// @Success      201  {object}  map[string]string
+// @Failure      400  {object}  map[string]string
+// @Failure      500  {object}  map[string]string
+// @Router       /contributions [post]
 func Contribute(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID, err := httplib.ParseUUIDHeader(r, userIDHeader)
-		if err != nil {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-
 		var req domain.ContributeReq
-
-		err = json.NewDecoder(r.Body).Decode(&req)
+		err := json.NewDecoder(r.Body).Decode(&req)
 		if err != nil {
-			http.Error(w, "invalid request body", http.StatusBadRequest)
+			httplib.WriteJSON(w, http.StatusBadRequest, httplib.ErrResp{Code: "bad_request", Message: "invalid body"})
 			return
 		}
 
-		err = svc.Contribute(r.Context(), userID, req)
+		id, err := svc.Contribute(r.Context(), req)
 		if err != nil {
-			log.Printf("service: %v", err)
-			status, resp := httplib.MapErrToHTTP(err, CreateContributionMapRules)
+			status, resp := httplib.MapErrToHTTP(err, CreateContributionRules)
 			httplib.WriteJSON(w, status, resp)
 			return
 		}
 
-		w.WriteHeader(http.StatusNoContent)
+		httplib.WriteJSON(w, http.StatusCreated, map[string]string{"id": id.String()})
 	}
 }
 
-func GetPayout(svc *payment.Service) http.HandlerFunc {
+// GetContribution godoc
+// @Summary      Get contribution by ID
+// @Tags         contributions
+// @Produce      json
+// @Param        id   path      string  true  "Contribution ID"
+// @Success      200  {object}  domain.Contribution
+// @Failure      404  {object}  map[string]string
+// @Failure      500  {object}  map[string]string
+// @Router       /contributions/{id} [get]
+func GetContribution(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID, err := httplib.ParseUUIDHeader(r, userIDHeader)
+		id, err := uuid.Parse(r.PathValue("id"))
 		if err != nil {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			httplib.WriteJSON(w, http.StatusBadRequest, httplib.ErrResp{Code: "bad_request", Message: "invalid id"})
 			return
 		}
 
-		projectID, err := uuid.Parse(r.PathValue("projectID"))
+		c, err := svc.GetContribution(r.Context(), id)
 		if err != nil {
-			http.Error(w, "invalid project id", http.StatusBadRequest)
-			return
-		}
-
-		payout, err := svc.GetPayout(r.Context(), userID, projectID)
-		if err != nil {
-			log.Printf("GetPayout: %v", err)
-			status, resp := httplib.MapErrToHTTP(err, GetPayoutMapRules)
+			status, resp := httplib.MapErrToHTTP(err, GetContributionRules)
 			httplib.WriteJSON(w, status, resp)
 			return
 		}
 
-		httplib.WriteJSON(w, http.StatusOK, payout)
+		httplib.WriteJSON(w, http.StatusOK, c)
 	}
 }
 
-// TODO: implement GET /contributions/export?projectID={id} — export project contributions as CSV
-// for the project author. Requires X-User-ID header; verify ownership via project service before
-// returning data. Use encoding/csv from stdlib. Return Content-Disposition: attachment; filename="contributions.csv".
-// Columns: id, project_id, amount, created_at.
-
-// TODO: implement GET /stats/project/{id}/timeline — time-series contribution stats for
-// building donation charts. Should accept query params: from, to (RFC3339), interval (day|week|month).
-// SQL: SELECT date_trunc($interval, created_at) as period, SUM(amount), COUNT(*) FROM contributions
-// WHERE project_id = $1 AND created_at BETWEEN $2 AND $3 GROUP BY period ORDER BY period.
-
-func GetProjectStats(svc *payment.Service) http.HandlerFunc {
+// ListContributions godoc
+// @Summary      Get all contributions
+// @Tags         contributions
+// @Produce      json
+// @Success      200  {array}   domain.Contribution
+// @Failure      500  {object}  map[string]string
+// @Router       /contributions [get]
+func ListContributions(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID, err := httplib.ParseUUIDHeader(r, userIDHeader)
+		items, err := svc.ListContributions(r.Context())
 		if err != nil {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			status, resp := httplib.MapErrToHTTP(err, nil)
+			httplib.WriteJSON(w, status, resp)
 			return
 		}
 
-		projectID, err := uuid.Parse(r.PathValue("id"))
+		if items == nil {
+			items = []domain.Contribution{}
+		}
+
+		httplib.WriteJSON(w, http.StatusOK, items)
+	}
+}
+
+// GetUserStats godoc
+// @Summary      Get user contribution stats
+// @Tags         stats
+// @Produce      json
+// @Param        id   path      string  true  "User ID"
+// @Success      200  {object}  domain.UserStats
+// @Failure      500  {object}  map[string]string
+// @Router       /users/{id}/stats [get]
+func GetUserStats(svc *payment.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := uuid.Parse(r.PathValue("id"))
 		if err != nil {
-			http.Error(w, "invalid project id", http.StatusBadRequest)
+			httplib.WriteJSON(w, http.StatusBadRequest, httplib.ErrResp{Code: "bad_request", Message: "invalid id"})
 			return
 		}
 
-		stats, err := svc.GetProjectStats(r.Context(), userID, projectID)
+		stats, err := svc.GetUserStats(r.Context(), id)
 		if err != nil {
-			log.Printf("GetProjectStats: %v", err)
-			status, resp := httplib.MapErrToHTTP(err, GetProjectStatsMapRules)
+			status, resp := httplib.MapErrToHTTP(err, nil)
 			httplib.WriteJSON(w, status, resp)
 			return
 		}
@@ -103,23 +119,26 @@ func GetProjectStats(svc *payment.Service) http.HandlerFunc {
 	}
 }
 
-func GetUserStats(svc *payment.Service) http.HandlerFunc {
+// GetProjectStats godoc
+// @Summary      Get project contribution stats
+// @Tags         stats
+// @Produce      json
+// @Param        id   path      string  true  "Project ID"
+// @Success      200  {object}  domain.ProjectStats
+// @Failure      500  {object}  map[string]string
+// @Router       /projects/{id}/stats [get]
+func GetProjectStats(svc *payment.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		id, err := uuid.Parse(r.PathValue("id"))
+		if err != nil {
+			httplib.WriteJSON(w, http.StatusBadRequest, httplib.ErrResp{Code: "bad_request", Message: "invalid id"})
 			return
 		}
 
-		userID, err := httplib.ParseUUIDHeader(r, userIDHeader)
+		stats, err := svc.GetProjectStats(r.Context(), id)
 		if err != nil {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-
-		stats, err := svc.GetUserStats(r.Context(), userID)
-		if err != nil {
-			log.Printf("GetUserStats: %v", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			status, resp := httplib.MapErrToHTTP(err, nil)
+			httplib.WriteJSON(w, status, resp)
 			return
 		}
 

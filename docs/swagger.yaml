@@ -1,0 +1,175 @@
+basePath: /
+definitions:
+  domain.ContributeReq:
+    properties:
+      amount:
+        type: integer
+      projectID:
+        type: string
+      userID:
+        type: string
+    type: object
+  domain.Contribution:
+    properties:
+      amount:
+        type: integer
+      id:
+        type: string
+      projectID:
+        type: string
+      userID:
+        type: string
+    type: object
+  domain.ProjectStats:
+    properties:
+      contributionsNum:
+        type: integer
+      totalAmount:
+        type: integer
+    type: object
+  domain.UserStats:
+    properties:
+      contributionsNum:
+        type: integer
+      totalAmount:
+        type: integer
+    type: object
+info:
+  contact: {}
+  description: Payment service API for a Crowdfunding App (db-course variant).
+  title: Contributions API
+  version: "1.0"
+paths:
+  /contributions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Contribution'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get all contributions
+      tags:
+      - contributions
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Contribution request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/domain.ContributeReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a contribution
+      tags:
+      - contributions
+  /contributions/{id}:
+    get:
+      parameters:
+      - description: Contribution ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Contribution'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get contribution by ID
+      tags:
+      - contributions
+  /projects/{id}/stats:
+    get:
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.ProjectStats'
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get project contribution stats
+      tags:
+      - stats
+  /users/{id}/stats:
+    get:
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.UserStats'
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get user contribution stats
+      tags:
+      - stats
+swagger: "2.0"
