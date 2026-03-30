@@ -24,13 +24,15 @@ type Contribution struct {
 
 
 type UserStats struct {
-	ContributionsNum int64 `json:"contributionsNum"`
-	TotalAmount      int64 `json:"totalAmount"`
+	ContributionsNum       int64 `json:"contributionsNum"`
+	TotalAmount            int64 `json:"totalAmount"`
+	ContributedProjectsNum int64 `json:"contributedProjectsNum"`
 }
 
 type ProjectStats struct {
 	ContributionsNum int64 `json:"contributionsNum"`
 	TotalAmount      int64 `json:"totalAmount"`
+	ContributorsNum  int64 `json:"contributorsNum"`
 }
 
 func ValidateContribAmount(amount int64) error {

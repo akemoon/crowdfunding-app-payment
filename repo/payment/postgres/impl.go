@@ -72,7 +72,7 @@ var getUserStatsSQL string
 
 func (r *PaymentRepo) GetUserStats(ctx context.Context, userID uuid.UUID) (domain.UserStats, error) {
 	var s domain.UserStats
-	err := r.db.QueryRowContext(ctx, getUserStatsSQL, userID).Scan(&s.ContributionsNum, &s.TotalAmount)
+	err := r.db.QueryRowContext(ctx, getUserStatsSQL, userID).Scan(&s.ContributionsNum, &s.TotalAmount, &s.ContributedProjectsNum)
 	if err != nil {
 		return domain.UserStats{}, fmt.Errorf("%w: %s", domain.ErrInternal, err)
 	}
@@ -84,7 +84,7 @@ var getProjectStatsSQL string
 
 func (r *PaymentRepo) GetProjectStats(ctx context.Context, projectID uuid.UUID) (domain.ProjectStats, error) {
 	var s domain.ProjectStats
-	err := r.db.QueryRowContext(ctx, getProjectStatsSQL, projectID).Scan(&s.ContributionsNum, &s.TotalAmount)
+	err := r.db.QueryRowContext(ctx, getProjectStatsSQL, projectID).Scan(&s.ContributionsNum, &s.TotalAmount, &s.ContributorsNum)
 	if err != nil {
 		return domain.ProjectStats{}, fmt.Errorf("%w: %s", domain.ErrInternal, err)
 	}
