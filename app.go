@@ -7,6 +7,7 @@ import (
 	"log"
 
 	"github.com/akemoon/crowdfunding-app-payment/api"
+	projectClient "github.com/akemoon/crowdfunding-app-payment/client/project/resty"
 	"github.com/akemoon/crowdfunding-app-payment/repo/payment/postgres"
 	"github.com/akemoon/crowdfunding-app-payment/service/payment"
 	pgLib "github.com/akemoon/golib/pglib"
@@ -17,6 +18,7 @@ const defaultHTTPAddr = ":80"
 type AppConfig struct {
 	PostgresDSN string
 	HTTPPort    string
+	ProjectURL  string
 }
 
 type App struct {
@@ -46,7 +48,8 @@ func (a *App) InitDB() error {
 
 func (a *App) InitServices() {
 	repo := postgres.NewPaymentRepo(a.pg)
-	a.paymentSvc = payment.NewService(repo)
+	pClient := projectClient.NewProjectClient(a.config.ProjectURL)
+	a.paymentSvc = payment.NewService(repo, pClient)
 }
 
 func (a *App) InitServer() {

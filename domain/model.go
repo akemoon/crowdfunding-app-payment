@@ -22,7 +22,6 @@ type Contribution struct {
 	Amount    int64     `json:"amount"`
 }
 
-
 type UserStats struct {
 	ContributionsNum       int64 `json:"contributionsNum"`
 	TotalAmount            int64 `json:"totalAmount"`

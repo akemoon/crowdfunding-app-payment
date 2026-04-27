@@ -12,6 +12,7 @@ import (
 const (
 	envPostgresDSN = "POSTGRES_DSN"
 	envHTTPPort    = "HTTP_PORT"
+	envProjectURL  = "PROJECT_SVC_URL"
 )
 
 // @title           Contributions API
@@ -27,10 +28,15 @@ func main() {
 	}
 
 	httpPort := strings.TrimSpace(os.Getenv(envHTTPPort))
+	projectURL := strings.TrimSpace(os.Getenv(envProjectURL))
+	if projectURL == "" {
+		log.Fatalf("env %s is empty", envProjectURL)
+	}
 
 	app := NewApp(ctx, AppConfig{
 		PostgresDSN: dsn,
 		HTTPPort:    httpPort,
+		ProjectURL:  projectURL,
 	})
 
 	err := app.Init()

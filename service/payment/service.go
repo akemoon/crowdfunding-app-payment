@@ -2,22 +2,41 @@ package payment
 
 import (
 	"context"
+	"fmt"
+	"time"
 
+	project "github.com/akemoon/crowdfunding-app-payment/client/project"
 	"github.com/akemoon/crowdfunding-app-payment/domain"
 	payment "github.com/akemoon/crowdfunding-app-payment/repo/payment"
 	"github.com/google/uuid"
 )
 
 type Service struct {
-	repo payment.Repo
+	repo          payment.Repo
+	projectClient project.Client
 }
 
-func NewService(repo payment.Repo) *Service {
-	return &Service{repo: repo}
+func NewService(repo payment.Repo, projectClient project.Client) *Service {
+	return &Service{
+		repo:          repo,
+		projectClient: projectClient,
+	}
 }
 
 func (s *Service) Contribute(ctx context.Context, req domain.ContributeReq) (uuid.UUID, error) {
-	err := domain.ValidateContribAmount(req.Amount)
+	p, err := s.projectClient.GetProjectByID(ctx, req.ProjectID)
+	if err != nil {
+		return uuid.UUID{}, fmt.Errorf("project client: %w", err)
+	}
+
+	// Check status: a project may be finished early before the deadline.
+	// Use startedAt + durationDays to compute the deadline deterministically.
+	deadline := p.StartedAt.Add(time.Hour * 24 * time.Duration(p.DurationDays))
+	if p.Status != project.StatusActive || time.Now().After(deadline) {
+		return uuid.UUID{}, domain.ErrProjectNotActive
+	}
+
+	err = domain.ValidateContribAmount(req.Amount)
 	if err != nil {
 		return uuid.UUID{}, err
 	}

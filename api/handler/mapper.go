@@ -14,6 +14,18 @@ var CreateContributionRules = []httplib.ErrMapRule{
 		Code:    "invalid_amount",
 		Message: domain.ErrInvalidContributionAmount.Error(),
 	},
+	{
+		Err:     domain.ErrProjectNotActive,
+		Status:  http.StatusConflict,
+		Code:    "project_not_active",
+		Message: domain.ErrProjectNotActive.Error(),
+	},
+	{
+		Err:     domain.ErrProjectNotFound,
+		Status:  http.StatusNotFound,
+		Code:    "project_not_found",
+		Message: domain.ErrProjectNotFound.Error(),
+	},
 }
 
 var GetContributionRules = []httplib.ErrMapRule{
