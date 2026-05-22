@@ -30,6 +30,11 @@ func NewService(r payment.Repo, c projectClient.Client, p *paymentPublisher.Publ
 }
 
 func (s *Service) Contribute(ctx context.Context, userID uuid.UUID, req domain.ContributeReq) error {
+	err := domain.ValidateContribAmount(req.Amount)
+	if err != nil {
+		return fmt.Errorf("validation: %w", err)
+	}
+
 	p, err := s.projectClient.GetProjectByID(ctx, req.ProjectID)
 	if err != nil {
 		return fmt.Errorf("project client: %w", err)
@@ -45,11 +50,6 @@ func (s *Service) Contribute(ctx context.Context, userID uuid.UUID, req domain.C
 	// NOTE: there is a TOCTOU window between the check above and the DB write below.
 	// This is acceptable for this domain - if the project was active at check time,
 	// the contribution intent was valid.
-
-	err = domain.ValidateContribAmount(req.Amount)
-	if err != nil {
-		return fmt.Errorf("validation: %w", err)
-	}
 
 	contributionID, err := s.paymentRepo.CreateContribution(ctx, userID, req)
 	if err != nil {

@@ -40,7 +40,7 @@ var CreateContributionMapRules = []httplib.ErrMapRule{
 	},
 	{
 		Err:     domain.ErrProjectNotActive,
-		Status:  http.StatusBadRequest,
+		Status:  http.StatusConflict,
 		Code:    "project_not_active",
 		Message: domain.ErrProjectNotActive.Error(),
 	},
