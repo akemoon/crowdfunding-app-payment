@@ -59,26 +59,25 @@ func (c *Consumer) handle(ctx context.Context, msg kafka.Message) error {
 		return fmt.Errorf("project consumer unmarshal: %w", err)
 	}
 
-	if event.Type != project.EventTypeFinished {
-		return nil
-	}
+	switch event.Type {
+	case project.EventTypeFinished:
+		// TODO: when a real payment provider is integrated, do not auto-initiate the payout here.
+		// Instead, create the payout with status=pending and publish a payout.created event so
+		// the notification service can alert the project owner. The owner should then confirm
+		// their payment details and trigger the actual payout via POST /payouts/{id}/approve
+		// (synchronous request). This protects against the case where the owner's account was
+		// compromised or changed between project completion and payout - they get a window to
+		// update their details before money is transferred.
+		err = c.svc.Payout(ctx, event.Project.ID, event.Project.UserID)
+		if errors.Is(err, domain.ErrEventProcessed) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("payment service: %w", err)
+		}
 
-	// TODO: when a real payment provider is integrated, do not auto-initiate the payout here.
-	// Instead, create the payout with status=pending and publish a payout created event so
-	// the notification service can alert the project owner. The owner should then confirm
-	// their payment details and trigger the actual payout via POST /payouts/{id}/approve
-	// (synchronous request). This protects against the case where the owner's account was
-	// compromised or changed between project completion and payout — they get a window to
-	// update their details before money is transferred.
-	err = c.svc.Payout(ctx, event.Project.ID, event.Project.UserID)
-	if errors.Is(err, domain.ErrEventProcessed) {
-		return nil
+		log.Printf("init payout for project %s", event.Project.ID)
 	}
-	if err != nil {
-		return fmt.Errorf("payment service: %w", err)
-	}
-
-	log.Printf("init payout for project %s", event.Project.ID)
 
 	return nil
 }
